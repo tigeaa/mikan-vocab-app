@@ -1,0 +1,330 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(key) {
+      return key is string && key.size() == 10 && key.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidMode(mode) {
+      return mode is string && mode in ['four_choice', 'card', 'typing'];
+    }
+
+    function isValidFormat(format) {
+      return format is string && format in ['en_ja', 'ja_en', 'listening'];
+    }
+
+    function isValidMastery(mastery) {
+      return mastery is string && mastery in ['unlearned', 'weak', 'vague', 'almost', 'mastered'];
+    }
+
+    function isValidCoverTheme(theme) {
+      return theme is string && theme in ['blue', 'indigo', 'rose', 'emerald', 'amber', 'slate'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && (!('email' in data) || (data.email is string && data.email.size() <= 200))
+        && data.dailyGoal is int
+        && data.dailyGoal >= 1
+        && data.dailyGoal <= 1000
+        && isValidMode(data.defaultMode)
+        && isValidFormat(data.defaultFormat)
+        && data.onboardingCompleted is bool
+        && data.fourChoiceTimeSec is int
+        && data.fourChoiceTimeSec >= 3
+        && data.fourChoiceTimeSec <= 120
+        && data.ankiSheetEnabled is bool
+        && data.cardTimeSec is int
+        && data.cardTimeSec >= 3
+        && data.cardTimeSec <= 120
+        && data.cardAutoShowMeaning is bool
+        && data.typingQuestionsPerSet is int
+        && data.typingQuestionsPerSet >= 1
+        && data.typingQuestionsPerSet <= 50
+        && data.wordsPerSession is int
+        && data.wordsPerSession >= 1
+        && data.wordsPerSession <= 100
+        && data.totalStudySeconds is int
+        && data.totalStudySeconds >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBook(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 100
+        && isValidCoverTheme(data.coverTheme)
+        && data.isFavorite is bool
+        && data.order is int
+        && data.order >= 0
+        && data.order <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLesson(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.bookId)
+        && data.lessonNumber is int
+        && data.lessonNumber >= 1
+        && data.lessonNumber <= 10000
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWord(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.bookId)
+        && isValidId(data.lessonId)
+        && data.english is string
+        && data.english.size() >= 1
+        && data.english.size() <= 200
+        && data.japanese is string
+        && data.japanese.size() >= 1
+        && data.japanese.size() <= 200
+        && isValidMastery(data.mastery)
+        && data.isBookmarked is bool
+        && data.correctCount is int
+        && data.correctCount >= 0
+        && data.correctCount <= 1000000
+        && data.incorrectCount is int
+        && data.incorrectCount >= 0
+        && data.incorrectCount <= 1000000
+        && (!('lastStudiedAt' in data) || (data.lastStudiedAt is string && data.lastStudiedAt.size() <= 64))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDailyLog(data, userId, dateKey) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.dateKey == dateKey
+        && isValidDateKey(data.dateKey)
+        && data.wordsStudied is int
+        && data.wordsStudied >= 0
+        && data.wordsStudied <= 100000
+        && data.correctCount is int
+        && data.correctCount >= 0
+        && data.correctCount <= 100000
+        && data.studySeconds is int
+        && data.studySeconds >= 0
+        && data.studySeconds <= 86400
+        && data.updatedAt is timestamp;
+    }
+
+    // Owner-isolated user profile (contains PII email)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isVerified()
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().keys().hasAll([
+          'ownerId', 'displayName', 'dailyGoal', 'defaultMode', 'defaultFormat',
+          'onboardingCompleted', 'fourChoiceTimeSec', 'ankiSheetEnabled',
+          'cardTimeSec', 'cardAutoShowMeaning', 'typingQuestionsPerSet',
+          'wordsPerSession', 'totalStudySeconds', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'displayName', 'email', 'dailyGoal', 'defaultMode', 'defaultFormat',
+          'onboardingCompleted', 'fourChoiceTimeSec', 'ankiSheetEnabled',
+          'cardTimeSec', 'cardAutoShowMeaning', 'typingQuestionsPerSet',
+          'wordsPerSession', 'totalStudySeconds', 'createdAt', 'updatedAt'
+        ])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'dailyGoal', 'defaultMode', 'defaultFormat',
+          'onboardingCompleted', 'fourChoiceTimeSec', 'ankiSheetEnabled',
+          'cardTimeSec', 'cardAutoShowMeaning', 'typingQuestionsPerSet',
+          'wordsPerSession', 'totalStudySeconds', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isVerified() && isOwner(userId);
+
+      // Books subcollection
+      match /books/{bookId} {
+        allow get: if isValidId(userId) && isValidId(bookId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(bookId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidBook(incoming(), userId)
+          && incoming().keys().hasAll(['ownerId', 'title', 'coverTheme', 'isFavorite', 'order', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'title', 'coverTheme', 'isFavorite', 'order', 'createdAt', 'updatedAt'])
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId)
+          && isValidId(bookId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidBook(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'coverTheme', 'isFavorite', 'order', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(bookId) && isVerified() && isOwner(userId);
+      }
+
+      // Lessons subcollection
+      match /lessons/{lessonId} {
+        allow get: if isValidId(userId) && isValidId(lessonId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(lessonId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidLesson(incoming(), userId)
+          && incoming().keys().hasAll(['ownerId', 'bookId', 'lessonNumber', 'title', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'bookId', 'lessonNumber', 'title', 'createdAt', 'updatedAt'])
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId)/books/$(incoming().bookId));
+
+        allow update: if isValidId(userId)
+          && isValidId(lessonId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidLesson(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().bookId == existing().bookId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['lessonNumber', 'title', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(lessonId) && isVerified() && isOwner(userId);
+      }
+
+      // Words subcollection
+      match /words/{wordId} {
+        allow get: if isValidId(userId) && isValidId(wordId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(wordId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidWord(incoming(), userId)
+          && incoming().keys().hasAll([
+            'ownerId', 'bookId', 'lessonId', 'english', 'japanese',
+            'mastery', 'isBookmarked', 'correctCount', 'incorrectCount', 'createdAt', 'updatedAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'bookId', 'lessonId', 'english', 'japanese',
+            'mastery', 'isBookmarked', 'correctCount', 'incorrectCount', 'lastStudiedAt', 'createdAt', 'updatedAt'
+          ])
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId)/books/$(incoming().bookId))
+          && exists(/databases/$(database)/documents/users/$(userId)/lessons/$(incoming().lessonId));
+
+        allow update: if isValidId(userId)
+          && isValidId(wordId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidWord(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().bookId == existing().bookId
+          && incoming().lessonId == existing().lessonId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'english', 'japanese', 'mastery', 'isBookmarked',
+            'correctCount', 'incorrectCount', 'lastStudiedAt', 'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId) && isValidId(wordId) && isVerified() && isOwner(userId);
+      }
+
+      // Daily study logs subcollection
+      match /dailyLogs/{dateKey} {
+        allow get: if isValidId(userId) && isValidDateKey(dateKey) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidDateKey(dateKey)
+          && isVerified()
+          && isOwner(userId)
+          && isValidDailyLog(incoming(), userId, dateKey)
+          && incoming().keys().hasAll(['ownerId', 'dateKey', 'wordsStudied', 'correctCount', 'studySeconds', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'dateKey', 'wordsStudied', 'correctCount', 'studySeconds', 'updatedAt'])
+          && incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId)
+          && isValidDateKey(dateKey)
+          && isVerified()
+          && isOwner(userId)
+          && isValidDailyLog(incoming(), userId, dateKey)
+          && incoming().ownerId == existing().ownerId
+          && incoming().dateKey == existing().dateKey
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['wordsStudied', 'correctCount', 'studySeconds', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidDateKey(dateKey) && isVerified() && isOwner(userId);
+      }
+    }
+  }
+}

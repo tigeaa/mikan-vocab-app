@@ -1,0 +1,6 @@
+{
+  "name": "mikan風 英単語アプリ",
+  "description": "4択・カードめくり・タイピング・リスニングに対応したモバイル基準の英単語学習Webアプリ。アカウント同期・CSVインポート・習熟度分析・目標管理を備えています。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

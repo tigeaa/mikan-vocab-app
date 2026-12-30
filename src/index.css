@@ -1,0 +1,147 @@
+@import "tailwindcss";
+
+@theme {
+  --color-mikan-50: #fff7ed;
+  --color-mikan-100: #ffedd5;
+  --color-mikan-200: #fed7aa;
+  --color-mikan-300: #fdba74;
+  --color-mikan-400: #fb923c;
+  --color-mikan-500: #ff7a00;
+  --color-mikan-600: #ea6c00;
+  --color-mikan-700: #c25500;
+
+  --color-mastered: #00a843;
+  --color-almost: #6ee7a8;
+  --color-vague: #a3e635;
+  --color-weak: #60a5fa;
+  --color-unlearned: #e5e7eb;
+
+  --font-sans: "Plus Jakarta Sans", "Noto Sans JP", system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  font-family: var(--font-sans);
+  background-color: #ffffff;
+  color: #1f2937;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Custom wavy linear progress bar animation (Google Play style) */
+@keyframes wavy-slide {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-48px);
+  }
+}
+
+.animate-wavy-slide {
+  animation: wavy-slide 0.9s linear infinite;
+}
+
+@keyframes wavy-sweep {
+  0% {
+    transform: translateX(-60%);
+  }
+  50% {
+    transform: translateX(10%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.animate-wavy-sweep {
+  animation: wavy-sweep 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Blinking orange typing caret */
+@keyframes orange-caret {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+.animate-orange-caret {
+  animation: orange-caret 1s step-end infinite;
+}
+
+/* Confetti fall animation (compositor-only) */
+@keyframes confetti-fall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotateZ(0deg) rotateX(0deg);
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--drift-x, 24px), 105vh, 0) rotateZ(540deg) rotateX(360deg);
+    opacity: 0;
+  }
+}
+
+.animate-confetti-fall {
+  animation: confetti-fall var(--duration, 2.8s) cubic-bezier(0.25, 0.46, 0.45, 0.94) var(--delay, 0s) both;
+}
+
+/* Sheet slide up */
+@keyframes sheet-up {
+  from {
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-sheet-up {
+  animation: sheet-up 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.18s ease-out both;
+}
+
+/* Hide scrollbars on horizontal carousels while preserving scroll */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 8px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-wavy-slide,
+  .animate-wavy-sweep,
+  .animate-orange-caret,
+  .animate-confetti-fall,
+  .animate-sheet-up,
+  .animate-fade-in {
+    animation: none !important;
+  }
+}

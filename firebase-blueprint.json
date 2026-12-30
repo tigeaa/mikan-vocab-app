@@ -1,0 +1,310 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User account profile, onboarding preferences, study settings, and aggregate stats.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "dailyGoal": {
+          "type": "number"
+        },
+        "defaultMode": {
+          "type": "string",
+          "enum": ["four_choice", "card", "typing"]
+        },
+        "defaultFormat": {
+          "type": "string",
+          "enum": ["en_ja", "ja_en", "listening"]
+        },
+        "onboardingCompleted": {
+          "type": "boolean"
+        },
+        "fourChoiceTimeSec": {
+          "type": "number"
+        },
+        "ankiSheetEnabled": {
+          "type": "boolean"
+        },
+        "cardTimeSec": {
+          "type": "number"
+        },
+        "cardAutoShowMeaning": {
+          "type": "boolean"
+        },
+        "typingQuestionsPerSet": {
+          "type": "number"
+        },
+        "wordsPerSession": {
+          "type": "number"
+        },
+        "totalStudySeconds": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "dailyGoal",
+        "defaultMode",
+        "defaultFormat",
+        "onboardingCompleted",
+        "fourChoiceTimeSec",
+        "ankiSheetEnabled",
+        "cardTimeSec",
+        "cardAutoShowMeaning",
+        "typingQuestionsPerSet",
+        "wordsPerSession",
+        "totalStudySeconds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VocabBook": {
+      "title": "VocabBook",
+      "description": "A vocabulary book group containing lessons.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "coverTheme": {
+          "type": "string",
+          "enum": ["blue", "indigo", "rose", "emerald", "amber", "slate"]
+        },
+        "isFavorite": {
+          "type": "boolean"
+        },
+        "order": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "coverTheme",
+        "isFavorite",
+        "order",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VocabLesson": {
+      "title": "VocabLesson",
+      "description": "A lesson chapter belonging to a vocabulary book.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bookId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lessonNumber": {
+          "type": "number"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "bookId",
+        "lessonNumber",
+        "title",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VocabWord": {
+      "title": "VocabWord",
+      "description": "A single vocabulary entry with mastery state and bookmark flag.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bookId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lessonId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "english": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "japanese": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "mastery": {
+          "type": "string",
+          "enum": ["unlearned", "weak", "vague", "almost", "mastered"]
+        },
+        "isBookmarked": {
+          "type": "boolean"
+        },
+        "correctCount": {
+          "type": "number"
+        },
+        "incorrectCount": {
+          "type": "number"
+        },
+        "lastStudiedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "bookId",
+        "lessonId",
+        "english",
+        "japanese",
+        "mastery",
+        "isBookmarked",
+        "correctCount",
+        "incorrectCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyLog": {
+      "title": "DailyLog",
+      "description": "Daily study summary keyed by YYYY-MM-DD.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "wordsStudied": {
+          "type": "number"
+        },
+        "correctCount": {
+          "type": "number"
+        },
+        "studySeconds": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "dateKey",
+        "wordsStudied",
+        "correctCount",
+        "studySeconds",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-private user profile, PII email, preferences, and study settings."
+    },
+    "/users/{userId}/books/{bookId}": {
+      "schema": { "$ref": "#/entities/VocabBook" },
+      "description": "Vocabulary books owned by the user."
+    },
+    "/users/{userId}/lessons/{lessonId}": {
+      "schema": { "$ref": "#/entities/VocabLesson" },
+      "description": "Lessons belonging to books owned by the user."
+    },
+    "/users/{userId}/words/{wordId}": {
+      "schema": { "$ref": "#/entities/VocabWord" },
+      "description": "Vocabulary words with mastery progress and bookmark status."
+    },
+    "/users/{userId}/dailyLogs/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyLog" },
+      "description": "Daily study activity logs indexed by YYYY-MM-DD."
+    }
+  }
+}
